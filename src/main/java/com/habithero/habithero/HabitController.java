@@ -3,10 +3,12 @@ package com.habithero.habithero;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.CrossOrigin;
 
 import java.util.List;
 
 @RestController
+@CrossOrigin(origins = "https://habithero-frontend.onrender.com")
 public class HabitController {
 
     @GetMapping("/api/habits")
