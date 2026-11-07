@@ -1,4 +1,3 @@
-
 # HabitHero – Habit Tracker
 
 HabitHero is a REST API for managing personal habits,
