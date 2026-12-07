@@ -2,11 +2,13 @@ package com.habithero.habithero;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -34,6 +36,21 @@ public class HabitController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Habit createHabit(@RequestBody CreateHabitRequest request) {
+        Habit details = validatedDetails(request);
+        return habits.save(details);
+    }
+
+    @PutMapping("/{id}")
+    @Transactional
+    public Habit updateHabit(@PathVariable Long id, @RequestBody CreateHabitRequest request) {
+        Habit details = validatedDetails(request);
+        Habit habit = habits.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        habit.updateDetails(details.getName(), details.getDescription(), details.getTargetPerWeek());
+        return habit;
+    }
+
+    private Habit validatedDetails(CreateHabitRequest request) {
         String name = request.name() == null ? "" : request.name().strip();
         String description = request.description() == null ? "" : request.description().strip();
         if (name.isBlank() || name.length() > 100 || description.length() > 255
@@ -41,7 +58,7 @@ public class HabitController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid habit details");
         }
 
-        return habits.save(new Habit(name, description, request.targetPerWeek(), true));
+        return new Habit(name, description, request.targetPerWeek(), true);
     }
 
     @DeleteMapping("/{id}")
