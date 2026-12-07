@@ -1,41 +1,47 @@
-
 package com.habithero.habithero;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @RestController
-@CrossOrigin(origins = "https://habithero-frontend.onrender.com")
+@RequestMapping("/api/habits")
+@CrossOrigin(origins = "${app.frontend-origin:https://habithero-frontend.onrender.com}")
 public class HabitController {
 
-    @GetMapping("/api/habits")
-    public List<Habit> getHabits() {
+    private final HabitRepository habits;
 
-        return List.of(
-            new Habit(
-                1L,
-                "Sport machen",
-                "3-mal pro Woche trainieren",
-                3,
-                true
-            ),
-            new Habit(
-                2L,
-                "Englisch lernen",
-                "Jeden Tag 30 Minuten lernen",
-                7,
-                true
-            ),
-            new Habit(
-                3L,
-                "Lesen",
-                "20 Seiten pro Tag lesen",
-                7,
-                true
-            )
-        );
+    public HabitController(HabitRepository habits) {
+        this.habits = habits;
+    }
+
+    @GetMapping
+    public List<Habit> getHabits() {
+        return habits.findAll(Sort.by("id"));
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Habit createHabit(@RequestBody CreateHabitRequest request) {
+        String name = request.name() == null ? "" : request.name().strip();
+        String description = request.description() == null ? "" : request.description().strip();
+        if (name.isBlank() || name.length() > 100 || description.length() > 255
+                || request.targetPerWeek() < 1 || request.targetPerWeek() > 7) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid habit details");
+        }
+
+        return habits.save(new Habit(name, description, request.targetPerWeek(), true));
+    }
+
+    public record CreateHabitRequest(String name, String description, int targetPerWeek) {
     }
 }

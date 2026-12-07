@@ -1,17 +1,25 @@
-
 package com.habithero.habithero;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+
+@Entity
 public class Habit {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
     private String description;
     private int targetPerWeek;
     private boolean active;
 
-    public Habit(Long id, String name, String description,
-                 int targetPerWeek, boolean active) {
-        this.id = id;
+    protected Habit() {
+    }
+
+    public Habit(String name, String description, int targetPerWeek, boolean active) {
         this.name = name;
         this.description = description;
         this.targetPerWeek = targetPerWeek;
