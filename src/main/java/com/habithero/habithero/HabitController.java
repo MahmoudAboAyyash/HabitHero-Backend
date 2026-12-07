@@ -3,7 +3,9 @@ package com.habithero.habithero;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -40,6 +42,12 @@ public class HabitController {
         }
 
         return habits.save(new Habit(name, description, request.targetPerWeek(), true));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteHabit(@PathVariable Long id) {
+        habits.deleteById(id);
     }
 
     public record CreateHabitRequest(String name, String description, int targetPerWeek) {

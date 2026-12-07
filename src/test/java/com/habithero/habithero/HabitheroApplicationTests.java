@@ -10,7 +10,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:habithero",
@@ -24,7 +27,7 @@ class HabitheroApplicationTests {
     private int port;
 
     @Test
-    void createsHabitAndReturnsItOnTheNextRequest() throws Exception {
+    void createsAndDeletesHabit() throws Exception {
         URI endpoint = URI.create("http://localhost:" + port + "/api/habits");
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest create = HttpRequest.newBuilder(endpoint)
@@ -41,5 +44,20 @@ class HabitheroApplicationTests {
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, listed.statusCode());
         assertTrue(listed.body().contains("M4-Test: Java üben"));
+
+        long id = JsonMapper.builder().build().readTree(created.body()).get("id").asLong();
+        HttpRequest delete = HttpRequest.newBuilder(URI.create(endpoint + "/" + id))
+                .header("Origin", "https://habithero-frontend.onrender.com")
+                .DELETE()
+                .build();
+        var deleted = client.send(delete, HttpResponse.BodyHandlers.ofString());
+        assertEquals(204, deleted.statusCode());
+        assertEquals("https://habithero-frontend.onrender.com",
+                deleted.headers().firstValue("Access-Control-Allow-Origin").orElseThrow());
+
+        var afterDelete = client.send(HttpRequest.newBuilder(endpoint).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, afterDelete.statusCode());
+        assertFalse(afterDelete.body().contains("M4-Test: Java üben"));
     }
 }
