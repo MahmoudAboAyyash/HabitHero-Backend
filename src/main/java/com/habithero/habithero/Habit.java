@@ -26,6 +26,12 @@ public class Habit {
         this.active = active;
     }
 
+    public void updateDetails(String name, String description, int targetPerWeek) {
+        this.name = name;
+        this.description = description;
+        this.targetPerWeek = targetPerWeek;
+    }
+
     public Long getId() {
         return id;
     }

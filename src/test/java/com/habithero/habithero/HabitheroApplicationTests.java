@@ -27,7 +27,7 @@ class HabitheroApplicationTests {
     private int port;
 
     @Test
-    void createsAndDeletesHabit() throws Exception {
+    void createsUpdatesAndDeletesHabit() throws Exception {
         URI endpoint = URI.create("http://localhost:" + port + "/api/habits");
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest create = HttpRequest.newBuilder(endpoint)
@@ -46,6 +46,18 @@ class HabitheroApplicationTests {
         assertTrue(listed.body().contains("M4-Test: Java üben"));
 
         long id = JsonMapper.builder().build().readTree(created.body()).get("id").asLong();
+        var update = HttpRequest.newBuilder(URI.create(endpoint + "/" + id))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString("""
+                        {"name":"M4-Test: Java wiederholen","targetPerWeek":4}
+                        """))
+                .build();
+        var updated = client.send(update, HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, updated.statusCode());
+        var refreshed = client.send(HttpRequest.newBuilder(endpoint).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertTrue(refreshed.body().contains("M4-Test: Java wiederholen"));
+
         HttpRequest delete = HttpRequest.newBuilder(URI.create(endpoint + "/" + id))
                 .header("Origin", "https://habithero-frontend.onrender.com")
                 .DELETE()
@@ -58,6 +70,6 @@ class HabitheroApplicationTests {
         var afterDelete = client.send(HttpRequest.newBuilder(endpoint).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, afterDelete.statusCode());
-        assertFalse(afterDelete.body().contains("M4-Test: Java üben"));
+        assertFalse(afterDelete.body().contains("M4-Test: Java wiederholen"));
     }
 }
