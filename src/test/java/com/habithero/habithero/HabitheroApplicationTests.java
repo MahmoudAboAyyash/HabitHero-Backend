@@ -1,8 +1,6 @@
 package com.habithero.habithero;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,19 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.datasource.url=jdbc:h2:mem:habithero",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
-class HabitheroApplicationTests {
-
-    @LocalServerPort
-    private int port;
-
+/** Prüft zusammenhängende Benutzerabläufe über mehrere HTTP-Anfragen an die laufende Anwendung. */
+class HabitheroApplicationTests extends ApiTestSupport {
+    /** Prüft nach Anlegen, Ändern und Löschen jeweils die Liste sowie beim Löschen die CORS-Freigabe. */
     @Test
     void createsUpdatesAndDeletesHabit() throws Exception {
+        // Arrange – Die Demo erlaubt diesen Ablauf ohne Anmeldung.
         URI endpoint = URI.create("http://localhost:" + port + "/api/habits");
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest create = HttpRequest.newBuilder(endpoint)
@@ -39,9 +30,11 @@ class HabitheroApplicationTests {
                         """))
                 .build();
 
+        // Act – Die API vergibt die ID für alle weiteren Anfragen.
         var created = client.send(create, HttpResponse.BodyHandlers.ofString());
         assertEquals(201, created.statusCode());
 
+        // Assert – Ein separater Abruf prüft, ob die Gewohnheit gespeichert wurde.
         var listed = client.send(HttpRequest.newBuilder(endpoint).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, listed.statusCode());
@@ -60,6 +53,7 @@ class HabitheroApplicationTests {
                 HttpResponse.BodyHandlers.ofString());
         assertTrue(refreshed.body().contains("M4-Test: Java wiederholen"));
 
+        // Der Origin-Header simuliert den Aufruf aus dem bereitgestellten Frontend.
         HttpRequest delete = HttpRequest.newBuilder(URI.create(endpoint + "/" + id))
                 .header("Origin", "https://habithero-frontend.onrender.com")
                 .DELETE()
@@ -75,6 +69,7 @@ class HabitheroApplicationTests {
         assertFalse(afterDelete.body().contains("M4-Test: Java wiederholen"));
     }
 
+    /** Prüft Zugriffsschutz, doppelte Check-ins, Rückgängigmachen und erneuten Zugriff nach dem Anmelden. */
     @Test
     void keepsAccountHabitsPrivateAndPersistsOneCompletionPerDay() throws Exception {
         URI root = URI.create("http://localhost:" + port + "/api/");
@@ -98,10 +93,12 @@ class HabitheroApplicationTests {
             String today = LocalDate.now(ZoneId.of("Europe/Berlin")).toString();
             String completion = path + "/completions/" + today;
 
+            // Ohne Token darf der private Eintrag in der Demo weder erscheinen noch bearbeitet werden.
             assertFalse(send(client, root, "habits", "GET", null, null).body().contains("Private reading"));
             assertEquals(404, send(client, root, completion, "PUT", "{\"completed\":true}", null).statusCode());
             assertEquals(204, send(client, root, path, "DELETE", null, null).statusCode());
 
+            // Zwei identische Anfragen für denselben Tag dürfen nur einen Eintrag erzeugen.
             for (int attempt = 0; attempt < 2; attempt++) {
                 assertEquals(200, send(client, root, completion, "PUT", "{\"completed\":true}", token).statusCode());
             }
@@ -113,6 +110,7 @@ class HabitheroApplicationTests {
             assertEquals(200, undone.statusCode());
             assertEquals(0, json.readTree(undone.body()).get("completedDates").size());
 
+            // Nach dem Abmelden muss der alte Token ungültig sein. Die Gewohnheit bleibt im Konto.
             assertEquals(204, send(client, root, "auth/logout", "POST", null, token).statusCode());
             assertEquals(401, send(client, root, "habits", "GET", null, token).statusCode());
             assertEquals(401, send(client, root, "auth/login", "POST",
@@ -122,15 +120,5 @@ class HabitheroApplicationTests {
             String newToken = json.readTree(login.body()).get("token").asText();
             assertTrue(send(client, root, "habits", "GET", null, newToken).body().contains("Private reading"));
         }
-    }
-
-    private static HttpResponse<String> send(HttpClient client, URI root, String path, String method,
-            String body, String token) throws Exception {
-        var request = HttpRequest.newBuilder(root.resolve(path));
-        if (token != null) request.header("Authorization", "Bearer " + token);
-        if (body != null) request.header("Content-Type", "application/json");
-        request.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
-                : HttpRequest.BodyPublishers.ofString(body));
-        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 }

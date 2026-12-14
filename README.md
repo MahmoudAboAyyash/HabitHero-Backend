@@ -2,9 +2,11 @@
 
 # HabitHero API
 
-**A Spring Boot REST API for weekly habits, daily check-ins and personal accounts.**
+**A Java 17 and Spring Boot REST API for weekly habits, daily check-ins and private accounts.**
 
-[**Try HabitHero ↗**](https://habithero-frontend.onrender.com/) · [View the public JSON](https://habithero-backend-gbkh.onrender.com/api/habits) · [Frontend](https://github.com/MahmoudAboAyyash/HabitHero-Frontend) · [API reference](#api-reference)
+Eight endpoints handle token-based sessions and habit tracking. Hibernate stores each account’s data in PostgreSQL.
+
+[**Try HabitHero ↗**](https://habithero-frontend.onrender.com/) · [View the public JSON](https://habithero-backend-gbkh.onrender.com/api/habits) · [Frontend](https://github.com/MahmoudAboAyyash/HabitHero-Frontend) · [50 tests](#testing) · [API reference](#api-reference)
 
 [![Backend tests](https://github.com/MahmoudAboAyyash/HabitHero-Backend/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/MahmoudAboAyyash/HabitHero-Backend/actions/workflows/tests.yml)
 ![Java 17](https://img.shields.io/badge/Java-17-174E42)
@@ -24,6 +26,18 @@ flowchart LR
 ```
 
 **One check-in per day.** A completion request sets a boolean for today's date in Berlin. Sending the same request twice leaves a single entry. The frontend uses the returned dates to calculate weekly goals and streaks.
+
+## Testing
+
+**50 automated tests across both repositories.** The browser suite changes a weekly goal from four days to seven, reloads the page and checks that the saved goal is still seven.
+
+| Suite | Tests | Line coverage | What it checks |
+| --- | ---: | ---: | --- |
+| [Spring Boot · JUnit 5](src/test/java/com/habithero/habithero) | 25 | 95.74% | Input limits, private accounts and duplicate check-ins |
+| [Vue · Vitest](https://github.com/MahmoudAboAyyash/HabitHero-Frontend/tree/main/tests) | 20 | 81.94% | Calendar boundaries, form validation and recovery from failed requests |
+| [Chromium · Playwright](https://github.com/MahmoudAboAyyash/HabitHero-Frontend/tree/main/e2e/habits.spec.js) | 5 | — | Saving, reloading, filtering, deleting and signing back in |
+
+Line coverage was measured locally on 14 December 2026 with JaCoCo and Vitest V8. The browser tests run against Spring Boot with a temporary H2 database. [View the backend workflow runs](https://github.com/MahmoudAboAyyash/HabitHero-Backend/actions/workflows/tests.yml).
 
 ## API reference
 
@@ -84,7 +98,7 @@ Registration accepts 3–32 characters for usernames (ASCII letters, digits, dot
 ## Development
 
 <details>
-<summary><strong>Run integration tests</strong> · Java 17 and the Maven wrapper</summary>
+<summary><strong>Run unit and integration tests</strong> · Java 17 and the Maven wrapper</summary>
 
 ```sh
 git clone https://github.com/MahmoudAboAyyash/HabitHero-Backend.git
@@ -128,6 +142,18 @@ curl -X POST http://localhost:8080/api/habits \
 The [Dockerfile](Dockerfile) builds the application with Maven and runs the JAR on Java 17. Render supplies the PostgreSQL settings through environment variables. The [application configuration](src/main/resources/application.properties) reads those values at runtime.
 
 </details>
+
+## Test coverage
+
+Run `sh mvnw verify` with JDK 17. Open `target/site/jacoco/index.html` for line and branch coverage or download the **backend-coverage** artifact from GitHub Actions.
+
+| Suite | Cases | What it verifies |
+| --- | ---: | --- |
+| HabitTest | 3 | History after edits, repeated undo and immutable snapshots |
+| HabitApiTest | 20 | Input limits, invalid dates, failed edits, registration and isolation between two accounts |
+| HabitheroApplicationTests | 2 | HTTP lifecycle, CORS, private tracking, login and logout |
+
+The HTTP tests use a random local port and an in-memory H2 database. They do not verify PostgreSQL-specific behavior. Parameterized cases count each input separately. Browser tests live in the frontend repository.
 
 ---
 
