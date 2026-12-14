@@ -1,8 +1,6 @@
 package com.habithero.habithero;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,17 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.datasource.url=jdbc:h2:mem:habithero",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
-class HabitheroApplicationTests {
-
-    @LocalServerPort
-    private int port;
-
+class HabitheroApplicationTests extends ApiTestSupport {
     @Test
     void createsUpdatesAndDeletesHabit() throws Exception {
         URI endpoint = URI.create("http://localhost:" + port + "/api/habits");
@@ -122,15 +110,5 @@ class HabitheroApplicationTests {
             String newToken = json.readTree(login.body()).get("token").asText();
             assertTrue(send(client, root, "habits", "GET", null, newToken).body().contains("Private reading"));
         }
-    }
-
-    private static HttpResponse<String> send(HttpClient client, URI root, String path, String method,
-            String body, String token) throws Exception {
-        var request = HttpRequest.newBuilder(root.resolve(path));
-        if (token != null) request.header("Authorization", "Bearer " + token);
-        if (body != null) request.header("Content-Type", "application/json");
-        request.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
-                : HttpRequest.BodyPublishers.ofString(body));
-        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 }

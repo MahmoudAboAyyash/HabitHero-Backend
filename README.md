@@ -132,3 +132,15 @@ The [Dockerfile](Dockerfile) builds the application with Maven and runs the JAR 
 ---
 
 Built by [Mahmoud Abo Ayyash](https://github.com/MahmoudAboAyyash) for the Webtech course at HTW Berlin.
+
+## Test coverage
+
+Run `sh mvnw verify` with JDK 17. Open `target/site/jacoco/index.html` for line and branch coverage or download the **backend-coverage** artifact from GitHub Actions.
+
+| Suite | Cases | What it verifies |
+| --- | ---: | --- |
+| HabitTest | 3 | History after edits, repeated undo and immutable snapshots |
+| HabitApiTest | 20 | Input limits, invalid dates, failed edits, registration and isolation between two accounts |
+| HabitheroApplicationTests | 2 | HTTP lifecycle, CORS, private tracking, login and logout |
+
+The HTTP tests use a random local port and an in-memory H2 database. They do not verify PostgreSQL-specific behavior. Parameterized cases count each input separately. Browser tests live in the frontend repository.
