@@ -59,6 +59,7 @@
 	<build>
 		<plugins>
 			<plugin>
+				<!-- JaCoCo misst beim Testlauf die ausgeführten Codezeilen und erstellt in der Phase verify den Bericht. -->
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<version>0.8.13</version>
